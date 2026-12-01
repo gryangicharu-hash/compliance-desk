@@ -16,6 +16,9 @@ docker compose up -d --build
 docker compose run --rm web manage createsuperuser      # the first administrator
 ```
 
+The app runs as user id 10001 inside its container, so give it the folders it writes to:
+`sudo mkdir -p inbox outbox && sudo chown 10001:10001 inbox outbox`.
+
 Point the reverse proxy at `127.0.0.1:8000` (example: `deploy/nginx.conf`, with a
 Let's Encrypt certificate). `https://<host>/healthz` returns `ok` when the app and
 database are up; use it for uptime monitoring.

@@ -152,6 +152,7 @@ jobs:
             'PGPASSWORD=' + secrets.token_urlsafe(24), 'INSTITUTION_NAME=Demo SACCO',
             'EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend']) + '\\n')"
           mkdir -p backups inbox outbox
+          chmod 777 inbox outbox          # Docker Desktop shares Windows folders writable, as here
           docker compose up -d --build
           for i in $(seq 1 120); do curl -fsS http://127.0.0.1:8000/healthz && break; sleep 2; done
           curl -fsS http://127.0.0.1:8000/accounts/login/ | grep -q "Local installation on this computer"
