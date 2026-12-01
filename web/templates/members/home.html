@@ -1,12 +1,14 @@
 {% extends "base.html" %}{% block title %}Overview · Compliance Desk{% endblock %}
 {% block content %}
-<div class="row"><h1>Compliance overview</h1>{% if can_onboard %}<a class="btn primary" href="{% url 'members:onboard' %}">Onboard a member</a>{% endif %}</div>
+<div><div class="row"><h1>Compliance overview</h1>{% if can_onboard %}<a class="btn primary" href="{% url 'members:onboard' %}">Onboard a member</a>{% endif %}</div>
+<p class="lede">{{ total }} member{{ total|pluralize }} · risk-rated under reg. 6 · as at {% now "d M Y, H:i" %}</p></div>
 <div class="tiles">
-  <div class="tile"><div class="v">{{ total }}</div><div class="l">Members (excluding exited)</div></div>
-  <div class="tile"><div class="v">{{ by_rating.low }}</div><div class="l">Low risk</div></div>
-  <div class="tile"><div class="v">{{ by_rating.medium }}</div><div class="l">Medium risk</div></div>
-  <div class="tile"><div class="v">{{ by_rating.high }}</div><div class="l">High risk</div></div>
-  <div class="tile"><div class="v">{{ by_rating.prohibited }}</div><div class="l">Prohibited</div></div>
+  <div class="tile"><div class="v">{{ total }}</div><div class="l">Members</div></div>
+  <div class="tile"><div class="v{% if not by_rating.low %} dim{% endif %}">{{ by_rating.low }}</div><div class="l">Low risk</div></div>
+  <div class="tile"><div class="v{% if not by_rating.medium %} dim{% endif %}">{{ by_rating.medium }}</div><div class="l">Medium risk</div></div>
+  <div class="tile"><div class="v{% if by_rating.high %} alert{% else %} dim{% endif %}">{{ by_rating.high }}</div><div class="l">High risk</div></div>
+  <div class="tile"><div class="v{% if by_rating.prohibited %} alert{% else %} dim{% endif %}">{{ by_rating.prohibited }}</div><div class="l">Prohibited</div></div>
+  {% if sees_due %}<div class="tile"><div class="v{% if overdue_n %} alert{% else %} dim{% endif %}">{{ overdue_n }}</div><div class="l">Overdue items</div></div>{% endif %}
 </div>
 {% if sees_due %}<section class="card"><h2>Needs attention</h2>
   {% if due %}<ul class="due">{% for i in due %}<li><span class="pill {% if i.level == 'overdue' %}r-high{% elif i.level == 'due' %}r-medium{% else %}s-exited{% endif %}">{{ i.level|title }}</span> <a href="{{ i.url }}">{{ i.text }}</a></li>{% endfor %}</ul>

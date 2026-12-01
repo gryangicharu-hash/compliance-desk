@@ -114,7 +114,13 @@ MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
-if not DEBUG:
+# A local installation on one computer (demonstration and training) is reached at
+# http://localhost without TLS. It is refused if any other host name is allowed, so it
+# can't be used by mistake on a server.
+LOCAL_INSTALL = env_bool("COMPLIANCE_DESK_LOCAL", False)
+if LOCAL_INSTALL and not set(ALLOWED_HOSTS) <= {"localhost", "127.0.0.1", "testserver"}:
+    raise ImproperlyConfigured("COMPLIANCE_DESK_LOCAL is only allowed with DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1")
+if not DEBUG and not LOCAL_INSTALL:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = env_bool("DJANGO_SECURE_SSL_REDIRECT", True)

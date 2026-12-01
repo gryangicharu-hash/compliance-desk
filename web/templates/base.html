@@ -6,8 +6,17 @@
 <link rel="stylesheet" href="{% static 'app.css' %}">
 </head>
 <body>
+{% if local_install %}<div class="local-banner">Local installation on this computer · for demonstration and training, not for real member data</div>{% endif %}
 <header class="top">
-  <div class="brand"><b>Compliance Desk</b><span>{{ institution_name|default:"" }}</span></div>
+  <div class="top-row">
+    <div class="brand"><b>Compliance Desk</b>{% if institution_name %}<span>{{ institution_name }}</span>{% endif %}</div>
+    {% if user.is_authenticated %}
+    <div class="who"><span class="chip">{{ user }} · {{ user.get_role_display }}</span><a href="{% url 'accounts:password' %}">Password</a>
+      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn" type="submit">Log out</button></form>
+    </div>
+    {% endif %}
+  </div>
+  <p class="tagline">Anti-money laundering compliance for SACCOs · POCAMLA and the 2023 Regulations</p>
   {% if user.is_authenticated and request.session.mfa_ok or user.is_authenticated and not user.requires_mfa %}
   <nav>
     <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}on{% endif %}">Overview</a>
@@ -23,11 +32,6 @@
     {% if user.role == 'administrator' %}<a href="{% url 'accounts:staff' %}" class="{% if request.resolver_match.url_name == 'staff' %}on{% endif %}">Staff</a>{% endif %}
     {% if user.role != 'front_office' %}<a href="{% url 'audittrail:list' %}" class="{% if request.resolver_match.app_name == 'audittrail' %}on{% endif %}">Audit trail</a>{% endif %}
   </nav>
-  {% endif %}
-  {% if user.is_authenticated %}
-  <div class="who"><span>{{ user }} · {{ user.get_role_display }}</span><a href="{% url 'accounts:password' %}">Password</a>
-    <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn" type="submit">Log out</button></form>
-  </div>
   {% endif %}
 </header>
 <main>

@@ -38,6 +38,7 @@ def home(request):
         due = due_items()
     return render(request, "members/home.html", {
         "total": members.count(), "by_rating": by_rating, "pending": pending, "due": due,
+        "overdue_n": sum(i["level"] == "overdue" for i in due),
         "sees_due": request.user.has_role(*CASE_ROLES),
         "can_onboard": request.user.has_role(*CAN_ONBOARD)})
 

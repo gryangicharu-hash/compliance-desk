@@ -131,3 +131,34 @@ jobs:
             -e BLIND_INDEX_KEY=ci-only-blind-index-key-0123456789abcdef compliance-desk:ci manage check
       - name: Compose file is valid
         run: cp .env.example .env && sed -i 's/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=x/;s/^PGPASSWORD=$/PGPASSWORD=y/' .env && docker compose config -q
+
+  windows-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Windows package and run it as Docker Desktop would
+        run: |
+          bash deploy/windows/make-package.sh /tmp/pkg.zip
+          cd /tmp && unzip -q pkg.zip && cd ComplianceDesk
+          test -f "Start Compliance Desk.bat" && test -f app/Dockerfile && test ! -d app/.github
+          grep -q $'\r$' "Start Compliance Desk.bat"                    # Windows line endings
+          ! grep -q $'\r$' app/deploy/db-init.sh                         # Linux line endings for container scripts
+          python3 -c "
+          import base64, os, secrets
+          b = lambda n: base64.urlsafe_b64encode(os.urandom(n)).decode()
+          open('.env', 'w').write('\\n'.join([
+            'DJANGO_SECRET_KEY=' + secrets.token_urlsafe(48), 'FIELD_ENCRYPTION_KEYS=' + b(32),
+            'BLIND_INDEX_KEY=' + secrets.token_urlsafe(32), 'POSTGRES_PASSWORD=' + secrets.token_urlsafe(24),
+            'PGPASSWORD=' + secrets.token_urlsafe(24), 'INSTITUTION_NAME=Demo SACCO',
+            'EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend']) + '\\n')"
+          mkdir -p backups inbox outbox
+          docker compose up -d --build
+          for i in $(seq 1 120); do curl -fsS http://127.0.0.1:8000/healthz && break; sleep 2; done
+          curl -fsS http://127.0.0.1:8000/accounts/login/ | grep -q "Local installation on this computer"
+          docker compose exec -T web python manage.py seed_demo --yes-this-is-a-demo --with-users
+          docker compose exec -T web python manage.py runjobs nightly
+          docker compose exec -T -e PGUSER=postgres -e BACKUP_DIR=/backups -e DOCUMENT_DIR=/documents db bash /usr/local/bin/compliance-backup
+          ls -la backups && ls backups | grep -q dump
+      - name: Logs if it failed
+        if: failure()
+        run: cd /tmp/ComplianceDesk 2>/dev/null && docker compose logs --tail 80 || true

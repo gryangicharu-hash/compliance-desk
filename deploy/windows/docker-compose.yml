@@ -1,0 +1,52 @@
+# Compliance Desk on one Windows computer (demonstration and training).
+# Started by "Start Compliance Desk.bat"; settings are created in .env on first start.
+name: compliance-desk
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run Start Compliance Desk.bat first}
+      APP_DB_PASSWORD: ${PGPASSWORD:?run Start Compliance Desk.bat first}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./app/deploy/db-init.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+      - ./app/deploy/backup.sh:/usr/local/bin/compliance-backup:ro
+      - ./backups:/backups
+      - documents:/documents:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      retries: 30
+
+  web:
+    build: ./app
+    image: compliance-desk:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PGHOST: db
+      PGUSER: compliance_app
+      PGDATABASE: compliance_desk
+      POSTGRES_PASSWORD: ""
+      COMPLIANCE_DESK_LOCAL: "1"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      DJANGO_CSRF_TRUSTED_ORIGINS: http://localhost:8000,http://127.0.0.1:8000
+      DJANGO_SECURE_SSL_REDIRECT: "0"
+      IMPORT_INBOX: /srv/inbox
+      EXPORT_OUTBOX: /srv/outbox
+      DOCUMENT_ROOT: /srv/documents
+      WEB_WORKERS: "2"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"         # this computer only
+    volumes:
+      - ./inbox:/srv/inbox
+      - ./outbox:/srv/outbox
+      - documents:/srv/documents
+
+volumes:
+  pgdata:
+  documents:

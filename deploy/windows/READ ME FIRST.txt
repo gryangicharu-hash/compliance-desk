@@ -1,0 +1,37 @@
+COMPLIANCE DESK ON THIS COMPUTER
+================================
+
+For demonstration and training. Do not enter real member data on a laptop
+installation: use a properly hosted server for that (see app\docs\DEPLOYMENT.md).
+
+ONE-TIME SET-UP
+1. Install Docker Desktop for Windows from docker.com (free for small
+   organisations; larger businesses need a paid Docker subscription).
+   Accept the WSL 2 option if asked, and restart the computer if asked.
+2. Open Docker Desktop and wait until it shows "Engine running".
+3. Keep this folder somewhere permanent, e.g. Documents\ComplianceDesk.
+
+EVERY DAY
+- Start Compliance Desk.bat   starts it and opens http://localhost:8000/
+- Stop Compliance Desk.bat    stops it (your data is kept)
+
+FIRST TIME ONLY
+- Create administrator.bat    your own administrator login
+- Load demo data.bat          optional: fictitious members and demo staff logins
+
+OTHER
+- Run daily jobs now.bat      UN list check, monitoring, guarantors, reminders
+                              (on a server these run automatically)
+- Back up now.bat             database and documents into the "backups" folder
+
+YOUR KEYS
+The file ".env" in this folder is created on first start. It holds the keys that
+encrypt ID numbers and documents. Keep a copy somewhere safe (not on this laptop
+only). If it is lost, stored ID numbers and documents can never be read.
+
+REMOVING EVERYTHING
+In this folder, open a command prompt and run:  docker compose down -v
+This deletes all data. Then delete the folder.
+
+Two-factor login needs an authenticator app on your phone (Google Authenticator,
+Microsoft Authenticator or similar). Front-office users don't need it.
